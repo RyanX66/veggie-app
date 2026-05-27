@@ -13,6 +13,7 @@
   --gray: #9E9E9E;
   --gray-light: #F5F5F5;
   --red: #E53935;
+  --orange: #FF9800;
   --bg: #FAFAFA;
   --card: #FFFFFF;
   --text: #212121;
@@ -110,47 +111,55 @@ body {
   font-size: 16px;
   font-weight: bold;
 }
-.veggie-info { flex: 1; }
+.veggie-info { flex: 1; min-width: 0; }
 .veggie-name {
   font-size: 17px;
   font-weight: 500;
 }
-.veggie-unit {
-  font-size: 12px;
-  color: var(--text-sec);
-  margin-top: 2px;
-}
-.veggie-qty {
+.veggie-meta {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-top: 4px;
 }
-.veggie-qty button {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1.5px solid #BDBDBD;
-  background: white;
-  font-size: 20px;
-  color: var(--text);
+.veggie-unit {
+  font-size: 13px;
+  color: var(--green-dark);
+  background: var(--green-light);
+  padding: 2px 8px;
+  border-radius: 4px;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   -webkit-tap-highlight-color: transparent;
 }
-.veggie-qty button:active { background: #E0E0E0; }
-.veggie-qty .qty-val {
-  font-size: 18px;
-  font-weight: 600;
-  min-width: 32px;
+.veggie-unit:active { background: #C8E6C9; }
+.veggie-qty-btn {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.veggie-qty-val {
+  font-size: 20px;
+  font-weight: 700;
+  min-width: 40px;
   text-align: center;
+  color: var(--green-dark);
+  padding: 6px 4px;
+  border-radius: 8px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.veggie-qty-val:active { background: var(--green-light); }
+.veggie-qty-unit {
+  font-size: 13px;
+  color: var(--text-sec);
 }
 .veggie-del {
   color: #BDBDBD;
   font-size: 18px;
   padding: 4px 8px;
   cursor: pointer;
+  flex-shrink: 0;
 }
 .veggie-del:active { color: var(--red); }
 
@@ -222,7 +231,7 @@ body {
 }
 .btn-danger:active { background: #FFEBEE; }
 
-/* Add veggie modal */
+/* Modal overlay */
 .modal-overlay {
   display: none;
   position: fixed;
@@ -239,6 +248,8 @@ body {
   width: 100%;
   max-width: 500px;
   padding: 24px 20px 40px;
+  max-height: 85vh;
+  overflow-y: auto;
 }
 .modal h2 {
   font-size: 18px;
@@ -251,7 +262,7 @@ body {
   display: block;
   font-size: 14px;
   color: var(--text-sec);
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 .modal input {
   width: 100%;
@@ -266,6 +277,138 @@ body {
   display: flex;
   gap: 10px;
   margin-top: 20px;
+}
+
+/* Quick select chips */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  padding: 10px 16px;
+  border-radius: 20px;
+  border: 1.5px solid #E0E0E0;
+  background: white;
+  font-size: 15px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: all 0.15s;
+}
+.chip:active, .chip.active {
+  background: var(--green-light);
+  border-color: var(--green);
+  color: var(--green-dark);
+}
+
+/* Quantity picker popup */
+.qty-popup-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  z-index: 250;
+  align-items: center;
+  justify-content: center;
+}
+.qty-popup-overlay.show { display: flex; }
+.qty-popup {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 24px 20px;
+  width: 300px;
+  text-align: center;
+}
+.qty-popup h3 {
+  font-size: 16px;
+  margin-bottom: 16px;
+  color: var(--text-sec);
+}
+.qty-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.qty-grid .qty-option {
+  padding: 14px 0;
+  border-radius: 10px;
+  border: 1.5px solid #E0E0E0;
+  background: white;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.qty-grid .qty-option:active {
+  background: var(--green-light);
+  border-color: var(--green);
+}
+.qty-custom-row {
+  display: flex;
+  gap: 8px;
+}
+.qty-custom-row input {
+  flex: 1;
+  padding: 12px;
+  border: 1.5px solid #E0E0E0;
+  border-radius: 10px;
+  font-size: 18px;
+  text-align: center;
+  outline: none;
+}
+.qty-custom-row input:focus { border-color: var(--green); }
+.qty-custom-row button {
+  padding: 12px 20px;
+  border-radius: 10px;
+  border: none;
+  background: var(--green);
+  color: white;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Unit picker popup */
+.unit-popup-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  z-index: 250;
+  align-items: center;
+  justify-content: center;
+}
+.unit-popup-overlay.show { display: flex; }
+.unit-popup {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 24px 20px;
+  width: 300px;
+  text-align: center;
+}
+.unit-popup h3 {
+  font-size: 16px;
+  margin-bottom: 16px;
+  color: var(--text-sec);
+}
+.unit-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.unit-grid .unit-option {
+  padding: 14px 0;
+  border-radius: 10px;
+  border: 1.5px solid #E0E0E0;
+  background: white;
+  font-size: 16px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.unit-grid .unit-option:active {
+  background: var(--green-light);
+  border-color: var(--green);
 }
 
 /* History */
@@ -325,17 +468,14 @@ body {
 </div>
 
 <div class="content">
-  <!-- 选蔬菜 -->
   <div id="tab-select"></div>
-  <!-- 进货单 -->
   <div id="tab-list" class="section-hidden"></div>
-  <!-- 历史 -->
   <div id="tab-history" class="section-hidden"></div>
 </div>
 
 <div class="bottom-bar" id="bottomBar">
   <button class="btn btn-outline" onclick="showAddModal()">+ 添加蔬菜</button>
-  <button class="btn btn-primary" id="btnSave" onclick="saveToday()">保存今日进货单</button>
+  <button class="btn btn-primary" id="btnSave" onclick="saveToday()">保存进货单</button>
   <button class="btn btn-danger section-hidden" id="btnClear" onclick="clearToday()">清空</button>
 </div>
 
@@ -344,12 +484,13 @@ body {
   <div class="modal">
     <h2>添加新蔬菜</h2>
     <div class="field">
-      <label>蔬菜名称</label>
-      <input type="text" id="inputName" placeholder="例如：茼蒿">
+      <label>蔬菜名称（点击选择或手动输入）</label>
+      <input type="text" id="inputName" placeholder="点击下方常用蔬菜，或手动输入">
+      <div class="chips" id="quickNames" style="margin-top:10px"></div>
     </div>
     <div class="field">
-      <label>单位</label>
-      <input type="text" id="inputUnit" placeholder="例如：斤、捆、个" value="斤">
+      <label>单位（点击选择）</label>
+      <div class="chips" id="quickUnits"></div>
     </div>
     <div class="btns">
       <button class="btn btn-outline" onclick="closeAddModal()">取消</button>
@@ -358,9 +499,43 @@ body {
   </div>
 </div>
 
+<!-- 数量选择弹窗 -->
+<div class="qty-popup-overlay" id="qtyPopup">
+  <div class="qty-popup">
+    <h3 id="qtyPopupTitle">选择数量</h3>
+    <div class="qty-grid" id="qtyGrid"></div>
+    <div class="qty-custom-row">
+      <input type="number" id="qtyCustomInput" placeholder="自定义" min="0">
+      <button onclick="confirmCustomQty()">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 单位选择弹窗 -->
+<div class="unit-popup-overlay" id="unitPopup">
+  <div class="unit-popup">
+    <h3 id="unitPopupTitle">选择单位</h3>
+    <div class="unit-grid" id="unitGrid"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
+// ===== 常量 =====
+const UNITS = ['斤', '捆', '个', '袋', '把', '根', '颗', '块', '盒', '板', '包', '箱'];
+const QTY_OPTIONS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 30];
+
+const QUICK_VEGGIES = [
+  '大白菜', '小白菜', '油麦菜', '生菜', '菠菜',
+  '西红柿', '黄瓜', '土豆', '胡萝卜', '白萝卜',
+  '青椒', '茄子', '豆角', '芹菜', '韭菜',
+  '西兰花', '花菜', '洋葱', '大蒜', '生姜',
+  '南瓜', '冬瓜', '丝瓜', '苦瓜', '莲藕',
+  '蘑菇', '莴笋', '蒜苔', '香菜', '茼蒿',
+  '豆腐', '鸡蛋', '豆芽', '海带', '木耳',
+];
+
 // ===== 数据管理 =====
 const STORAGE_KEYS = {
   veggies: 'veggie_master_list',
@@ -444,7 +619,6 @@ function switchTab(tab) {
     btnClear.classList.add('section-hidden');
     btnAdd.classList.add('section-hidden');
   }
-
   render();
 }
 
@@ -476,12 +650,13 @@ function renderSelect() {
         <div class="check"></div>
         <div class="veggie-info">
           <div class="veggie-name">${v.name}</div>
-          <div class="veggie-unit">单位：${v.unit}</div>
+          <div class="veggie-meta">
+            <span class="veggie-unit" onclick="event.stopPropagation(); showUnitPopup('${v.id}')">${v.unit} ▾</span>
+          </div>
         </div>
-        <div class="veggie-qty" onclick="event.stopPropagation()">
-          <button onclick="changeQty('${v.id}', -1)">−</button>
-          <span class="qty-val">${qty}</span>
-          <button onclick="changeQty('${v.id}', 1)">+</button>
+        <div class="veggie-qty-btn" onclick="event.stopPropagation()">
+          <div class="veggie-qty-val" onclick="showQtyPopup('${v.id}')">${qty}</div>
+          <span class="veggie-qty-unit">${v.unit}</span>
         </div>
         <div class="veggie-del" onclick="event.stopPropagation(); deleteVeggie('${v.id}')">✕</div>
       </div>
@@ -520,7 +695,6 @@ function renderList() {
 function renderHistory() {
   const history = getHistory();
   const container = document.getElementById('tab-history');
-
   if (history.length === 0) {
     container.innerHTML = '<div class="history-empty">暂无历史记录</div>';
     return;
@@ -537,6 +711,85 @@ function renderHistory() {
   }).join('');
 }
 
+// ===== 数量选择弹窗 =====
+let qtyTargetId = null;
+function showQtyPopup(id) {
+  qtyTargetId = id;
+  const veggies = getVeggies();
+  const v = veggies.find(x => x.id === id);
+  const sels = getSelections();
+  const today = todayStr();
+  const cur = (sels[today] && sels[today][id]) ? sels[today][id].quantity : 0;
+
+  document.getElementById('qtyPopupTitle').textContent = `${v.name} — 选数量（${v.unit}）`;
+  document.getElementById('qtyCustomInput').value = '';
+
+  const grid = document.getElementById('qtyGrid');
+  grid.innerHTML = QTY_OPTIONS.map(n =>
+    `<div class="qty-option" onclick="pickQty(${n})">${n}</div>`
+  ).join('');
+
+  document.getElementById('qtyPopup').classList.add('show');
+}
+function pickQty(n) {
+  if (!qtyTargetId) return;
+  const sels = getSelections();
+  const today = todayStr();
+  if (!sels[today]) sels[today] = {};
+  if (!sels[today][qtyTargetId]) sels[today][qtyTargetId] = { quantity: 0, selected: false };
+  sels[today][qtyTargetId].quantity = n;
+  sels[today][qtyTargetId].selected = true;
+  save(STORAGE_KEYS.selections, sels);
+  closeQtyPopup();
+  render();
+}
+function confirmCustomQty() {
+  const val = parseInt(document.getElementById('qtyCustomInput').value);
+  if (isNaN(val) || val < 0) { showToast('请输入有效数量'); return; }
+  pickQty(val);
+}
+function closeQtyPopup() {
+  document.getElementById('qtyPopup').classList.remove('show');
+  qtyTargetId = null;
+}
+document.getElementById('qtyPopup').addEventListener('click', function(e) {
+  if (e.target === this) closeQtyPopup();
+});
+
+// ===== 单位选择弹窗 =====
+let unitTargetId = null;
+function showUnitPopup(id) {
+  unitTargetId = id;
+  const veggies = getVeggies();
+  const v = veggies.find(x => x.id === id);
+  document.getElementById('unitPopupTitle').textContent = `${v.name} — 选单位`;
+
+  const grid = document.getElementById('unitGrid');
+  grid.innerHTML = UNITS.map(u =>
+    `<div class="unit-option" onclick="pickUnit('${u}')">${u}</div>`
+  ).join('');
+
+  document.getElementById('unitPopup').classList.add('show');
+}
+function pickUnit(unit) {
+  if (!unitTargetId) return;
+  const veggies = getVeggies();
+  const v = veggies.find(x => x.id === unitTargetId);
+  if (v) {
+    v.unit = unit;
+    save(STORAGE_KEYS.veggies, veggies);
+  }
+  closeUnitPopup();
+  render();
+}
+function closeUnitPopup() {
+  document.getElementById('unitPopup').classList.remove('show');
+  unitTargetId = null;
+}
+document.getElementById('unitPopup').addEventListener('click', function(e) {
+  if (e.target === this) closeUnitPopup();
+});
+
 // ===== 交互操作 =====
 function toggleSelect(id) {
   const sels = getSelections();
@@ -547,18 +800,6 @@ function toggleSelect(id) {
   if (sels[today][id].selected && sels[today][id].quantity === 0) {
     sels[today][id].quantity = 1;
   }
-  save(STORAGE_KEYS.selections, sels);
-  render();
-}
-
-function changeQty(id, delta) {
-  const sels = getSelections();
-  const today = todayStr();
-  if (!sels[today]) sels[today] = {};
-  if (!sels[today][id]) sels[today][id] = { quantity: 0, selected: false };
-  const newQty = Math.max(0, (sels[today][id].quantity || 0) + delta);
-  sels[today][id].quantity = newQty;
-  if (newQty > 0) sels[today][id].selected = true;
   save(STORAGE_KEYS.selections, sels);
   render();
 }
@@ -613,18 +854,45 @@ function deleteVeggie(id) {
 }
 
 // ===== 添加蔬菜 =====
+let addModalUnit = '斤';
+
 function showAddModal() {
   document.getElementById('addModal').classList.add('show');
   document.getElementById('inputName').value = '';
-  document.getElementById('inputUnit').value = '斤';
-  document.getElementById('inputName').focus();
+  addModalUnit = '斤';
+  renderAddModalChips();
 }
+
 function closeAddModal() {
   document.getElementById('addModal').classList.remove('show');
 }
+
+function renderAddModalChips() {
+  // 常用蔬菜名
+  const nameContainer = document.getElementById('quickNames');
+  const veggies = getVeggies();
+  const existingNames = new Set(veggies.map(v => v.name));
+  const available = QUICK_VEGGIES.filter(n => !existingNames.has(n));
+
+  nameContainer.innerHTML = available.map(name =>
+    `<div class="chip" onclick="document.getElementById('inputName').value='${name}'">${name}</div>`
+  ).join('');
+
+  // 单位
+  const unitContainer = document.getElementById('quickUnits');
+  unitContainer.innerHTML = UNITS.map(u =>
+    `<div class="chip ${u === addModalUnit ? 'active' : ''}" onclick="selectAddUnit('${u}')">${u}</div>`
+  ).join('');
+}
+
+function selectAddUnit(u) {
+  addModalUnit = u;
+  renderAddModalChips();
+}
+
 function addVeggie() {
   const name = document.getElementById('inputName').value.trim();
-  const unit = document.getElementById('inputUnit').value.trim() || '斤';
+  const unit = addModalUnit;
   if (!name) { showToast('请输入蔬菜名称'); return; }
 
   const veggies = getVeggies();
