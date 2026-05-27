@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>蔬菜进货清单</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --green: #4CAF50;
+  --green-light: #E8F5E9;
+  --green-dark: #2E7D32;
+  --gray: #9E9E9E;
+  --gray-light: #F5F5F5;
+  --red: #E53935;
+  --bg: #FAFAFA;
+  --card: #FFFFFF;
+  --text: #212121;
+  --text-sec: #757575;
+  --radius: 12px;
+}
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  max-width: 500px;
+  margin: 0 auto;
+  min-height: 100vh;
+  padding-bottom: 80px;
+}
+
+/* Header */
+.header {
+  background: var(--green);
+  color: white;
+  padding: 16px 20px;
+  text-align: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header h1 { font-size: 20px; font-weight: 600; }
+.header .date { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+
+/* Tabs */
+.tabs {
+  display: flex;
+  background: var(--card);
+  border-bottom: 1px solid #E0E0E0;
+  position: sticky;
+  top: 56px;
+  z-index: 99;
+}
+.tab {
+  flex: 1;
+  padding: 14px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text-sec);
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tab.active {
+  color: var(--green);
+  border-bottom-color: var(--green);
+}
+
+/* Content area */
+.content { padding: 12px; }
+.section-hidden { display: none; }
+
+/* Veggie card */
+.veggie-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  transition: all 0.2s;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.veggie-card.selected {
+  background: var(--green-light);
+  border-left: 4px solid var(--green);
+}
+.veggie-card .check {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid #BDBDBD;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+.veggie-card.selected .check {
+  background: var(--green);
+  border-color: var(--green);
+}
+.veggie-card.selected .check::after {
+  content: "✓";
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+}
+.veggie-info { flex: 1; }
+.veggie-name {
+  font-size: 17px;
+  font-weight: 500;
+}
+.veggie-unit {
+  font-size: 12px;
+  color: var(--text-sec);
+  margin-top: 2px;
+}
+.veggie-qty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.veggie-qty button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1.5px solid #BDBDBD;
+  background: white;
+  font-size: 20px;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.veggie-qty button:active { background: #E0E0E0; }
+.veggie-qty .qty-val {
+  font-size: 18px;
+  font-weight: 600;
+  min-width: 32px;
+  text-align: center;
+}
+.veggie-del {
+  color: #BDBDBD;
+  font-size: 18px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.veggie-del:active { color: var(--red); }
+
+/* Shopping list view */
+.shop-item {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.shop-item .name { font-size: 18px; font-weight: 500; }
+.shop-item .qty {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--green-dark);
+}
+.shop-empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-sec);
+}
+.shop-empty .icon { font-size: 48px; margin-bottom: 12px; }
+.shop-empty p { font-size: 15px; }
+
+/* Bottom actions */
+.bottom-bar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 500px;
+  background: var(--card);
+  border-top: 1px solid #E0E0E0;
+  padding: 10px 16px;
+  display: flex;
+  gap: 10px;
+  z-index: 100;
+}
+.btn {
+  flex: 1;
+  padding: 14px;
+  border-radius: var(--radius);
+  border: none;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-primary {
+  background: var(--green);
+  color: white;
+}
+.btn-primary:active { background: var(--green-dark); }
+.btn-outline {
+  background: white;
+  color: var(--text);
+  border: 1.5px solid #BDBDBD;
+}
+.btn-outline:active { background: var(--gray-light); }
+.btn-danger {
+  background: white;
+  color: var(--red);
+  border: 1.5px solid var(--red);
+}
+.btn-danger:active { background: #FFEBEE; }
+
+/* Add veggie modal */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  z-index: 200;
+  align-items: flex-end;
+  justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--card);
+  border-radius: 16px 16px 0 0;
+  width: 100%;
+  max-width: 500px;
+  padding: 24px 20px 40px;
+}
+.modal h2 {
+  font-size: 18px;
+  margin-bottom: 16px;
+}
+.modal .field {
+  margin-bottom: 14px;
+}
+.modal label {
+  display: block;
+  font-size: 14px;
+  color: var(--text-sec);
+  margin-bottom: 6px;
+}
+.modal input {
+  width: 100%;
+  padding: 12px;
+  border: 1.5px solid #E0E0E0;
+  border-radius: 8px;
+  font-size: 16px;
+  outline: none;
+}
+.modal input:focus { border-color: var(--green); }
+.modal .btns {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+/* History */
+.history-item {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.history-date {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--green-dark);
+  margin-bottom: 8px;
+}
+.history-list {
+  font-size: 14px;
+  color: var(--text-sec);
+  line-height: 1.8;
+}
+.history-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-sec);
+  font-size: 15px;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0,0,0,0.75);
+  color: white;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-size: 14px;
+  z-index: 300;
+  display: none;
+  pointer-events: none;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>蔬菜进货清单</h1>
+  <div class="date" id="headerDate"></div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-tab="select" onclick="switchTab('select')">选蔬菜</div>
+  <div class="tab" data-tab="list" onclick="switchTab('list')">进货单</div>
+  <div class="tab" data-tab="history" onclick="switchTab('history')">历史</div>
+</div>
+
+<div class="content">
+  <!-- 选蔬菜 -->
+  <div id="tab-select"></div>
+  <!-- 进货单 -->
+  <div id="tab-list" class="section-hidden"></div>
+  <!-- 历史 -->
+  <div id="tab-history" class="section-hidden"></div>
+</div>
+
+<div class="bottom-bar" id="bottomBar">
+  <button class="btn btn-outline" onclick="showAddModal()">+ 添加蔬菜</button>
+  <button class="btn btn-primary" id="btnSave" onclick="saveToday()">保存今日进货单</button>
+  <button class="btn btn-danger section-hidden" id="btnClear" onclick="clearToday()">清空</button>
+</div>
+
+<!-- 添加蔬菜弹窗 -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <h2>添加新蔬菜</h2>
+    <div class="field">
+      <label>蔬菜名称</label>
+      <input type="text" id="inputName" placeholder="例如：茼蒿">
+    </div>
+    <div class="field">
+      <label>单位</label>
+      <input type="text" id="inputUnit" placeholder="例如：斤、捆、个" value="斤">
+    </div>
+    <div class="btns">
+      <button class="btn btn-outline" onclick="closeAddModal()">取消</button>
+      <button class="btn btn-primary" onclick="addVeggie()">确定添加</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== 数据管理 =====
+const STORAGE_KEYS = {
+  veggies: 'veggie_master_list',
+  selections: 'veggie_today_selections',
+  history: 'veggie_history'
+};
+
+const DEFAULT_VEGGIES = [
+  { id: 'v1', name: '大白菜', unit: '斤' },
+  { id: 'v2', name: '西红柿', unit: '斤' },
+  { id: 'v3', name: '黄瓜', unit: '斤' },
+  { id: 'v4', name: '土豆', unit: '斤' },
+  { id: 'v5', name: '胡萝卜', unit: '斤' },
+  { id: 'v6', name: '青椒', unit: '斤' },
+  { id: 'v7', name: '茄子', unit: '斤' },
+  { id: 'v8', name: '豆角', unit: '斤' },
+  { id: 'v9', name: '菠菜', unit: '斤' },
+  { id: 'v10', name: '生菜', unit: '斤' },
+  { id: 'v11', name: '芹菜', unit: '斤' },
+  { id: 'v12', name: '韭菜', unit: '斤' },
+  { id: 'v13', name: '洋葱', unit: '斤' },
+  { id: 'v14', name: '大蒜', unit: '斤' },
+  { id: 'v15', name: '生姜', unit: '斤' },
+  { id: 'v16', name: '南瓜', unit: '斤' },
+  { id: 'v17', name: '冬瓜', unit: '斤' },
+  { id: 'v18', name: '莲藕', unit: '斤' },
+  { id: 'v19', name: '蘑菇', unit: '斤' },
+  { id: 'v20', name: '豆腐', unit: '块' },
+  { id: 'v21', name: '鸡蛋', unit: '斤' },
+  { id: 'v22', name: '香菜', unit: '斤' },
+  { id: 'v23', name: '西兰花', unit: '斤' },
+  { id: 'v24', name: '花菜', unit: '斤' },
+  { id: 'v25', name: '蒜苔', unit: '斤' },
+  { id: 'v26', name: '莴笋', unit: '斤' },
+  { id: 'v27', name: '油麦菜', unit: '斤' },
+  { id: 'v28', name: '小白菜', unit: '斤' },
+  { id: 'v29', name: '丝瓜', unit: '斤' },
+  { id: 'v30', name: '苦瓜', unit: '斤' },
+];
+
+function load(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) || fallback; }
+  catch { return fallback; }
+}
+function save(key, val) {
+  localStorage.setItem(key, JSON.stringify(val));
+}
+
+function getVeggies() { return load(STORAGE_KEYS.veggies, [...DEFAULT_VEGGIES]); }
+function getSelections() { return load(STORAGE_KEYS.selections, {}); }
+function getHistory() { return load(STORAGE_KEYS.history, []); }
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+// ===== Tab 切换 =====
+let currentTab = 'select';
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  document.getElementById('tab-select').classList.toggle('section-hidden', tab !== 'select');
+  document.getElementById('tab-list').classList.toggle('section-hidden', tab !== 'list');
+  document.getElementById('tab-history').classList.toggle('section-hidden', tab !== 'history');
+
+  const btnSave = document.getElementById('btnSave');
+  const btnClear = document.getElementById('btnClear');
+  const btnAdd = document.querySelector('.btn-outline');
+
+  if (tab === 'select') {
+    btnSave.classList.remove('section-hidden');
+    btnClear.classList.add('section-hidden');
+    btnAdd.classList.remove('section-hidden');
+  } else if (tab === 'list') {
+    btnSave.classList.add('section-hidden');
+    btnClear.classList.add('section-hidden');
+    btnAdd.classList.add('section-hidden');
+  } else {
+    btnSave.classList.add('section-hidden');
+    btnClear.classList.add('section-hidden');
+    btnAdd.classList.add('section-hidden');
+  }
+
+  render();
+}
+
+// ===== 渲染 =====
+function render() {
+  if (currentTab === 'select') renderSelect();
+  else if (currentTab === 'list') renderList();
+  else renderHistory();
+}
+
+function renderSelect() {
+  const veggies = getVeggies();
+  const sels = getSelections();
+  const today = todayStr();
+  const todaySels = sels[today] || {};
+
+  const container = document.getElementById('tab-select');
+  if (veggies.length === 0) {
+    container.innerHTML = '<div class="shop-empty"><div class="icon">🥬</div><p>还没有蔬菜，点击下方添加</p></div>';
+    return;
+  }
+
+  container.innerHTML = veggies.map(v => {
+    const sel = todaySels[v.id];
+    const selected = sel && sel.selected;
+    const qty = sel ? sel.quantity : 0;
+    return `
+      <div class="veggie-card ${selected ? 'selected' : ''}" onclick="toggleSelect('${v.id}')">
+        <div class="check"></div>
+        <div class="veggie-info">
+          <div class="veggie-name">${v.name}</div>
+          <div class="veggie-unit">单位：${v.unit}</div>
+        </div>
+        <div class="veggie-qty" onclick="event.stopPropagation()">
+          <button onclick="changeQty('${v.id}', -1)">−</button>
+          <span class="qty-val">${qty}</span>
+          <button onclick="changeQty('${v.id}', 1)">+</button>
+        </div>
+        <div class="veggie-del" onclick="event.stopPropagation(); deleteVeggie('${v.id}')">✕</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderList() {
+  const veggies = getVeggies();
+  const sels = getSelections();
+  const today = todayStr();
+  const todaySels = sels[today] || {};
+
+  const selected = veggies.filter(v => {
+    const s = todaySels[v.id];
+    return s && s.selected && s.quantity > 0;
+  });
+
+  const container = document.getElementById('tab-list');
+  if (selected.length === 0) {
+    container.innerHTML = '<div class="shop-empty"><div class="icon">📋</div><p>还没有选择任何蔬菜<br>去「选蔬菜」页面勾选吧</p></div>';
+    return;
+  }
+
+  container.innerHTML = selected.map(v => {
+    const qty = todaySels[v.id].quantity;
+    return `
+      <div class="shop-item">
+        <span class="name">${v.name}</span>
+        <span class="qty">${qty} ${v.unit}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderHistory() {
+  const history = getHistory();
+  const container = document.getElementById('tab-history');
+
+  if (history.length === 0) {
+    container.innerHTML = '<div class="history-empty">暂无历史记录</div>';
+    return;
+  }
+
+  container.innerHTML = history.slice().reverse().map(h => {
+    const items = h.items.map(i => `${i.name} ${i.quantity}${i.unit}`).join('、');
+    return `
+      <div class="history-item">
+        <div class="history-date">${h.date}</div>
+        <div class="history-list">${items}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ===== 交互操作 =====
+function toggleSelect(id) {
+  const sels = getSelections();
+  const today = todayStr();
+  if (!sels[today]) sels[today] = {};
+  if (!sels[today][id]) sels[today][id] = { quantity: 1, selected: false };
+  sels[today][id].selected = !sels[today][id].selected;
+  if (sels[today][id].selected && sels[today][id].quantity === 0) {
+    sels[today][id].quantity = 1;
+  }
+  save(STORAGE_KEYS.selections, sels);
+  render();
+}
+
+function changeQty(id, delta) {
+  const sels = getSelections();
+  const today = todayStr();
+  if (!sels[today]) sels[today] = {};
+  if (!sels[today][id]) sels[today][id] = { quantity: 0, selected: false };
+  const newQty = Math.max(0, (sels[today][id].quantity || 0) + delta);
+  sels[today][id].quantity = newQty;
+  if (newQty > 0) sels[today][id].selected = true;
+  save(STORAGE_KEYS.selections, sels);
+  render();
+}
+
+function saveToday() {
+  const veggies = getVeggies();
+  const sels = getSelections();
+  const today = todayStr();
+  const todaySels = sels[today] || {};
+
+  const selected = veggies.filter(v => {
+    const s = todaySels[v.id];
+    return s && s.selected && s.quantity > 0;
+  }).map(v => ({
+    name: v.name,
+    unit: v.unit,
+    quantity: todaySels[v.id].quantity
+  }));
+
+  if (selected.length === 0) {
+    showToast('请先选择蔬菜');
+    return;
+  }
+
+  const history = getHistory();
+  const existing = history.findIndex(h => h.date === today);
+  const record = { date: today, items: selected };
+  if (existing >= 0) {
+    history[existing] = record;
+  } else {
+    history.push(record);
+  }
+  save(STORAGE_KEYS.history, history);
+  showToast('已保存！');
+}
+
+function clearToday() {
+  const sels = getSelections();
+  delete sels[todayStr()];
+  save(STORAGE_KEYS.selections, sels);
+  render();
+  showToast('已清空');
+}
+
+function deleteVeggie(id) {
+  if (!confirm('确定删除这个蔬菜吗？')) return;
+  let veggies = getVeggies();
+  veggies = veggies.filter(v => v.id !== id);
+  save(STORAGE_KEYS.veggies, veggies);
+  render();
+  showToast('已删除');
+}
+
+// ===== 添加蔬菜 =====
+function showAddModal() {
+  document.getElementById('addModal').classList.add('show');
+  document.getElementById('inputName').value = '';
+  document.getElementById('inputUnit').value = '斤';
+  document.getElementById('inputName').focus();
+}
+function closeAddModal() {
+  document.getElementById('addModal').classList.remove('show');
+}
+function addVeggie() {
+  const name = document.getElementById('inputName').value.trim();
+  const unit = document.getElementById('inputUnit').value.trim() || '斤';
+  if (!name) { showToast('请输入蔬菜名称'); return; }
+
+  const veggies = getVeggies();
+  if (veggies.some(v => v.name === name)) { showToast('已有同名蔬菜'); return; }
+
+  const id = 'v_' + Date.now();
+  veggies.push({ id, name, unit });
+  save(STORAGE_KEYS.veggies, veggies);
+  closeAddModal();
+  render();
+  showToast(`已添加「${name}」`);
+}
+
+// ===== 工具 =====
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 1500);
+}
+
+// ===== 初始化 =====
+(function init() {
+  const d = new Date();
+  const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+  document.getElementById('headerDate').textContent =
+    `${d.getMonth()+1}月${d.getDate()}日 星期${weekdays[d.getDay()]}`;
+  render();
+})();
+</script>
+</body>
+</html>
