@@ -2,8 +2,14 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>蔬菜进货清单</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="蔬菜进货">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#4CAF50">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%234CAF50' width='100' height='100' rx='20'/><text x='50' y='68' font-size='55' text-anchor='middle' fill='white'>🥬</text></svg>">
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 :root {
@@ -533,6 +539,60 @@ body {
 }
 .voice-result.show { display: block; }
 
+/* Install guide */
+.install-guide {
+  background: linear-gradient(135deg, #E8F5E9, #C8E6C9);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+  position: relative;
+}
+.install-guide .close-btn {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  font-size: 18px;
+  color: var(--text-sec);
+  cursor: pointer;
+  padding: 4px;
+}
+.install-guide h3 {
+  font-size: 15px;
+  color: var(--green-dark);
+  margin-bottom: 10px;
+}
+.install-guide .steps {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 2;
+}
+.install-guide .steps b {
+  color: var(--green-dark);
+}
+.install-guide .steps .step-icon {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--green);
+  color: white;
+  text-align: center;
+  line-height: 22px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-right: 6px;
+}
+.install-guide .dismiss-btn {
+  margin-top: 10px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--green);
+  background: white;
+  color: var(--green-dark);
+  font-size: 13px;
+  cursor: pointer;
+}
+
 /* Toast */
 .toast {
   position: fixed;
@@ -566,6 +626,12 @@ body {
 <div class="content">
   <!-- 选蔬菜 -->
   <div id="tab-select">
+    <div class="install-guide" id="installGuide">
+      <span class="close-btn" onclick="dismissInstall()">✕</span>
+      <h3>添加到手机桌面，像 App 一样使用</h3>
+      <div class="steps" id="installSteps"></div>
+      <button class="dismiss-btn" onclick="dismissInstall()">知道了</button>
+    </div>
     <div class="voice-section">
       <div class="voice-section-title">语音 / 文字快速录入</div>
       <div class="voice-row">
@@ -1188,8 +1254,58 @@ function showToast(msg) {
     if (e.key === 'Enter') { e.preventDefault(); parseVoiceInput(); }
   });
 
+  // 安装引导
+  initInstallGuide();
+
   render();
 })();
+
+// ===== 安装引导 =====
+function initInstallGuide() {
+  const guide = document.getElementById('installGuide');
+  if (localStorage.getItem('install_dismissed')) {
+    guide.style.display = 'none';
+    return;
+  }
+
+  const ua = navigator.userAgent;
+  const isIOS = /iPhone|iPad|iPod/.test(ua);
+  const isAndroid = /Android/.test(ua);
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+
+  // 已经是独立模式了，隐藏引导
+  if (isStandalone) {
+    guide.style.display = 'none';
+    return;
+  }
+
+  const stepsEl = document.getElementById('installSteps');
+  if (isIOS) {
+    stepsEl.innerHTML = `
+      <div><span class="step-icon">1</span>点击底部 <b>分享按钮</b>（方框带↑的图标）</div>
+      <div><span class="step-icon">2</span>找到并点击 <b>"添加到主屏幕"</b></div>
+      <div><span class="step-icon">3</span>点击右上角 <b>"添加"</b></div>
+    `;
+  } else if (isAndroid) {
+    stepsEl.innerHTML = `
+      <div><span class="step-icon">1</span>点击右上角 <b>菜单</b>（⋮ 三个点）</div>
+      <div><span class="step-icon">2</span>找到并点击 <b>"添加到主屏幕"</b> 或 <b>"安装应用"</b></div>
+      <div><span class="step-icon">3</span>确认添加即可</div>
+    `;
+  } else {
+    // 电脑浏览器
+    stepsEl.innerHTML = `
+      <div><span class="step-icon">1</span>将此文件发送到手机（微信/QQ发文件）</div>
+      <div><span class="step-icon">2</span>手机上用浏览器打开此文件</div>
+      <div><span class="step-icon">3</span>在浏览器菜单中选 <b>"添加到主屏幕"</b></div>
+    `;
+  }
+}
+
+function dismissInstall() {
+  localStorage.setItem('install_dismissed', '1');
+  document.getElementById('installGuide').style.display = 'none';
+}
 </script>
 </body>
 </html>
