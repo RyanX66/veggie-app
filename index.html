@@ -437,6 +437,102 @@ body {
   font-size: 15px;
 }
 
+/* Voice input section */
+.voice-section {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+.voice-section-title {
+  font-size: 14px;
+  color: var(--text-sec);
+  margin-bottom: 12px;
+}
+.voice-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.mic-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: none;
+  background: var(--green);
+  color: white;
+  font-size: 28px;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 2px 8px rgba(76,175,80,0.3);
+}
+.mic-btn:active { transform: scale(0.95); }
+.mic-btn.listening {
+  background: var(--red);
+  animation: pulse 1.2s infinite;
+  box-shadow: 0 2px 12px rgba(229,57,53,0.4);
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(229,57,53,0.4); }
+  50% { box-shadow: 0 0 0 12px rgba(229,57,53,0); }
+}
+.voice-input-wrap {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+}
+.voice-input {
+  flex: 1;
+  padding: 14px 12px;
+  border: 1.5px solid #E0E0E0;
+  border-radius: 10px;
+  font-size: 16px;
+  outline: none;
+  min-width: 0;
+}
+.voice-input:focus { border-color: var(--green); }
+.voice-parse-btn {
+  padding: 14px 18px;
+  border-radius: 10px;
+  border: none;
+  background: var(--green);
+  color: white;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.voice-parse-btn:active { background: var(--green-dark); }
+.voice-hint {
+  font-size: 12px;
+  color: var(--text-sec);
+  margin-top: 8px;
+  line-height: 1.6;
+}
+.voice-status {
+  font-size: 13px;
+  color: var(--red);
+  margin-top: 6px;
+  min-height: 20px;
+}
+.voice-result {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--green-light);
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--green-dark);
+  display: none;
+}
+.voice-result.show { display: block; }
+
 /* Toast */
 .toast {
   position: fixed;
@@ -468,8 +564,26 @@ body {
 </div>
 
 <div class="content">
-  <div id="tab-select"></div>
+  <!-- 选蔬菜 -->
+  <div id="tab-select">
+    <div class="voice-section">
+      <div class="voice-section-title">语音 / 文字快速录入</div>
+      <div class="voice-row">
+        <button class="mic-btn" id="micBtn" onclick="toggleVoice()">🎤</button>
+        <div class="voice-input-wrap">
+          <input class="voice-input" id="voiceInput" placeholder="说或输入：大白菜两斤西红柿三斤">
+          <button class="voice-parse-btn" onclick="parseVoiceInput()">识别</button>
+        </div>
+      </div>
+      <div class="voice-status" id="voiceStatus"></div>
+      <div class="voice-result" id="voiceResult"></div>
+      <div class="voice-hint">说"大白菜两斤西红柿三斤"或"两斤大白菜三斤黄瓜"，自动识别并添加到列表</div>
+    </div>
+    <div id="veggieList"></div>
+  </div>
+  <!-- 进货单 -->
   <div id="tab-list" class="section-hidden"></div>
+  <!-- 历史 -->
   <div id="tab-history" class="section-hidden"></div>
 </div>
 
@@ -635,7 +749,7 @@ function renderSelect() {
   const today = todayStr();
   const todaySels = sels[today] || {};
 
-  const container = document.getElementById('tab-select');
+  const container = document.getElementById('veggieList');
   if (veggies.length === 0) {
     container.innerHTML = '<div class="shop-empty"><div class="icon">🥬</div><p>还没有蔬菜，点击下方添加</p></div>';
     return;
@@ -906,6 +1020,154 @@ function addVeggie() {
   showToast(`已添加「${name}」`);
 }
 
+// ===== 语音识别 =====
+let recognition = null;
+let isListening = false;
+
+function initSpeechRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return null;
+  const rec = new SR();
+  rec.lang = 'zh-CN';
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.onresult = function(e) {
+    let final = '', interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) final += t;
+      else interim += t;
+    }
+    document.getElementById('voiceInput').value = final + interim;
+    if (final) {
+      document.getElementById('voiceStatus').textContent = '识别完成，正在解析...';
+      parseVoiceInput();
+    }
+  };
+  rec.onerror = function(e) {
+    if (e.error !== 'no-speech') {
+      document.getElementById('voiceStatus').textContent = '识别出错：' + e.error;
+    }
+    stopVoice();
+  };
+  rec.onend = function() {
+    if (isListening) {
+      // 自动重启（持续监听）
+      try { rec.start(); } catch(e) { stopVoice(); }
+    }
+  };
+  return rec;
+}
+
+function toggleVoice() {
+  if (isListening) { stopVoice(); return; }
+  if (!recognition) recognition = initSpeechRecognition();
+  if (!recognition) {
+    document.getElementById('voiceStatus').textContent = '当前浏览器不支持语音识别，请用文字输入';
+    return;
+  }
+  try {
+    recognition.start();
+    isListening = true;
+    document.getElementById('micBtn').classList.add('listening');
+    document.getElementById('voiceStatus').textContent = '正在听...请说出要买的蔬菜和数量';
+  } catch(e) {
+    document.getElementById('voiceStatus').textContent = '启动语音失败，请重试';
+  }
+}
+
+function stopVoice() {
+  isListening = false;
+  if (recognition) { try { recognition.stop(); } catch(e) {} }
+  document.getElementById('micBtn').classList.remove('listening');
+}
+
+// ===== 文字 / 语音解析 =====
+const CN_NUM = { '一':1, '壹':1, '二':2, '贰':2, '两':2, '三':3, '叁':3, '四':4, '肆':4, '五':5, '伍':5, '六':6, '陆':6, '七':7, '柒':7, '八':8, '捌':8, '九':9, '玖':9, '十':10, '拾':10, '十一':11, '十二':12, '十五':15, '二十':20, '二十五':25, '三十':30, '半':0.5 };
+
+function cnToNum(s) {
+  if (CN_NUM[s] !== undefined) return CN_NUM[s];
+  const n = parseFloat(s);
+  return isNaN(n) ? null : n;
+}
+
+function parseVoiceInput() {
+  stopVoice();
+  const raw = document.getElementById('voiceInput').value.trim();
+  if (!raw) { showToast('请先说话或输入文字'); return; }
+
+  const veggies = getVeggies();
+  const allNames = veggies.map(v => v.name);
+  // 按名称长度降序排列，优先匹配长名称（如"小白菜"优先于"白菜"）
+  const sortedNames = [...allNames].sort((a, b) => b.length - a.length);
+
+  const matched = []; // {name, qty, unit}
+
+  // 构建用于匹配的正则：名称 + 数字 + 单位，或 数字 + 单位 + 名称
+  let text = raw;
+  // 先替换中文数字为阿拉伯数字（处理"两斤"→"2斤"等）
+  for (const [cn, num] of Object.entries(CN_NUM)) {
+    text = text.split(cn).join(String(num));
+  }
+
+  const unitPattern = UNITS.map(u => u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+
+  for (const name of sortedNames) {
+    const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // 模式1：名称 + 数字 + 单位（大白菜2斤）
+    const re1 = new RegExp(escapedName + '\\s*(\\d+\\.?\\d*)\\s*(' + unitPattern + ')');
+    // 模式2：数字 + 单位 + 名称（2斤大白菜）
+    const re2 = new RegExp('(\\d+\\.?\\d*)\\s*(' + unitPattern + ')\\s*' + escapedName);
+    // 模式3：名称 + 数字（没有单位，默认斤）
+    const re3 = new RegExp(escapedName + '\\s*(\\d+\\.?\\d*)');
+
+    let m = re1.exec(text) || re2.exec(text) || re3.exec(text);
+    if (m) {
+      const qty = parseFloat(m[1]);
+      const unit = m[2] || veggies.find(v => v.name === name).unit;
+      if (qty > 0) {
+        matched.push({ name, qty, unit });
+        // 从文本中移除已匹配的部分，避免重复匹配
+        text = text.replace(m[0], '');
+      }
+    }
+  }
+
+  // 显示识别结果
+  const resultEl = document.getElementById('voiceResult');
+  if (matched.length === 0) {
+    resultEl.innerHTML = '未识别到蔬菜，请检查输入内容';
+    resultEl.classList.add('show');
+    return;
+  }
+
+  // 应用到选择列表
+  const sels = getSelections();
+  const today = todayStr();
+  if (!sels[today]) sels[today] = {};
+
+  let applied = [];
+  for (const m of matched) {
+    const v = veggies.find(x => x.name === m.name);
+    if (!v) continue;
+    if (!sels[today][v.id]) sels[today][v.id] = { quantity: 0, selected: false };
+    sels[today][v.id].quantity = m.qty;
+    sels[today][v.id].selected = true;
+    // 如果识别出的单位和默认不同，更新蔬菜单位
+    if (m.unit && m.unit !== v.unit) {
+      v.unit = m.unit;
+    }
+    applied.push(`${m.name} ${m.qty}${m.unit}`);
+  }
+  save(STORAGE_KEYS.selections, sels);
+  save(STORAGE_KEYS.veggies, veggies);
+
+  resultEl.innerHTML = '已添加：' + applied.join('、');
+  resultEl.classList.add('show');
+  document.getElementById('voiceInput').value = '';
+  render();
+}
+
 // ===== 工具 =====
 function showToast(msg) {
   const el = document.getElementById('toast');
@@ -920,6 +1182,12 @@ function showToast(msg) {
   const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
   document.getElementById('headerDate').textContent =
     `${d.getMonth()+1}月${d.getDate()}日 星期${weekdays[d.getDay()]}`;
+
+  // 回车触发识别
+  document.getElementById('voiceInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') { e.preventDefault(); parseVoiceInput(); }
+  });
+
   render();
 })();
 </script>
